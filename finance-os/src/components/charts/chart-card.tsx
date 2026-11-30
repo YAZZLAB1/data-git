@@ -61,7 +61,7 @@ export function ChartCard({
         ) : showTable && table ? (
           <div className="overflow-auto rounded-lg border" style={{ maxHeight: height === "auto" ? 360 : height + 40 }}>
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
+              <thead className="sticky top-0 bg-muted/90 text-left text-xs text-muted-foreground backdrop-blur">
                 <tr>
                   {table.headers.map((h, i) => (
                     <th key={h} className={cn("px-3 py-2 font-medium", i > 0 && "text-right")}>
@@ -109,7 +109,7 @@ export function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="min-w-[160px] rounded-lg border bg-popover px-3 py-2 text-xs shadow-card-hover">
+    <div className="glass-strong min-w-[160px] rounded-xl px-3 py-2 text-xs shadow-card-hover">
       {label !== undefined && <p className="mb-1.5 font-medium text-foreground">{labelFormat ? labelFormat(String(label)) : label}</p>}
       <div className="space-y-1">
         {payload.map((p) => (

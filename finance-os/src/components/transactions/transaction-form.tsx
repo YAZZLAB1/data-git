@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -88,7 +89,15 @@ export function TransactionForm({
   const prefs = usePrefs();
   const confirm = useConfirm();
   const active = accounts.filter((a) => !a.isArchived || a.id === editing?.account_id || a.id === editing?.to_account_id);
-  const firstAccount = active.find((a) => a.cls === "asset") ?? active[0];
+  const router = useRouter();
+  const lastUsed = React.useMemo(() => {
+    try {
+      return localStorage.getItem("fos.lastAccount");
+    } catch {
+      return null;
+    }
+  }, []);
+  const firstAccount = active.find((a) => a.id === lastUsed && !a.isArchived) ?? active.find((a) => a.cls === "asset") ?? active[0];
   const initial: TxFormValues = editing
     ? rowToValues(editing)
     : {
@@ -203,7 +212,13 @@ export function TransactionForm({
         if (r.field && r.field in values) form.setError(r.field as keyof TxFormValues, { message: r.error });
         return;
       }
-      toast.success(editing ? "Transaction updated" : "Transaction added");
+      try {
+        if (values.type !== "transfer") localStorage.setItem("fos.lastAccount", values.accountId);
+      } catch {}
+      toast.success(editing ? "Transaction updated" : "Transaction added", {
+        description: `${values.merchant || (values.type === "transfer" ? "Transfer" : "")} · ${values.amount} ${values.currency}`,
+        action: { label: "View", onClick: () => router.push("/transactions") },
+      });
       if (mode === "again") {
         form.reset({ ...initial, type: values.type, accountId: values.accountId, currency: values.currency, date: values.date });
         setSuggestion(null);
@@ -257,7 +272,7 @@ export function TransactionForm({
       className="space-y-4"
     >
       {editing?.type === "adjustment" ? null : (
-        <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label="Transaction type">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-foreground/[0.06] p-1" role="radiogroup" aria-label="Transaction type">
           {TYPES.map((t) => (
             <button
               key={t.value}
@@ -267,7 +282,9 @@ export function TransactionForm({
               onClick={() => setValue("type", t.value)}
               className={cn(
                 "rounded-md py-1.5 text-[13px] font-medium transition-all focus-ring",
-                type === t.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                type === t.value
+                  ? cn("bg-card text-foreground shadow-sm dark:bg-white/10", t.value === "expense" && "text-vermillion", t.value === "income" && "text-azure")
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}
@@ -547,7 +564,7 @@ export function TransactionForm({
               Save & add another
             </Button>
           )}
-          <Button type="submit" loading={busy === "save"}>
+          <Button type="submit" variant="brand" loading={busy === "save"}>
             {editing ? "Save changes" : "Add transaction"}
           </Button>
         </div>

@@ -5,7 +5,7 @@ import { Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import type { Category } from "@/server/services/categories";
 import { createCategoryAction, deleteCategoryAction, updateCategoryAction } from "@/server/actions/finance";
 import { deleteTagAction } from "@/server/actions/transactions";
-import { PALETTE } from "@/lib/constants";
+import { PALETTE, themeColor } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
@@ -17,7 +17,7 @@ import { CategoryIcon, ICON_NAMES, IconByName } from "@/components/common/catego
 import { cn } from "@/lib/utils";
 import { Section } from "./settings-view";
 
-const COLORS = [...PALETTE, "#8a8a8a", "#0f766e", "#b45309", "#7c3aed"];
+const COLORS = [...PALETTE, "#8a8a8a"];
 
 export function CategoriesTab({ categories, usage, tags }: { categories: Category[]; usage: Record<string, number>; tags: { id: string; name: string; n: number }[] }) {
   const confirm = useConfirm();
@@ -105,7 +105,7 @@ function CategoryDialog({ state, onClose }: { state: { category: Category | null
           <Field label="Colour">
             <div className="flex flex-wrap gap-2">
               {COLORS.map((c) => (
-                <button key={c} type="button" aria-label={`Colour ${c}`} onClick={() => setV({ ...v, color: c })} className={cn("h-7 w-7 rounded-full ring-offset-2 ring-offset-card", v.color === c && "ring-2 ring-foreground")} style={{ background: c }} />
+                <button key={c} type="button" aria-label={`Colour ${c}`} onClick={() => setV({ ...v, color: c })} className={cn("h-7 w-7 rounded-full ring-offset-2 ring-offset-card", v.color === c && "ring-2 ring-foreground")} style={{ background: themeColor(c) }} />
               ))}
             </div>
           </Field>

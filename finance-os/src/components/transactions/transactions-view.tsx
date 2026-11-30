@@ -19,6 +19,7 @@ import { Money } from "@/components/common/money";
 import { useFmt } from "@/components/common/prefs";
 import { TxIcon, categoryLabel, signedCents } from "./tx-row";
 import { COPY } from "@/lib/copy";
+import { themeColor } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const TYPE_TONE = { income: "positive", expense: "neutral", transfer: "info", refund: "brand", adjustment: "outline" } as const;
@@ -155,7 +156,7 @@ export function TransactionsView({ data, filters, invalidFilters }: { data: { ro
       </Card>
 
       {selected.size > 0 && (
-        <div className="sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-primary px-4 py-2 text-primary-foreground shadow-card-hover animate-fade-up">
+        <div className="sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-xl glass-ink px-4 py-2 text-white shadow-card-hover animate-fade-up">
           <span className="text-sm font-medium">{selected.size} selected</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button size="sm" variant="secondary" disabled={busy} onClick={() => bulk(() => setReviewedAction(ids, true), `${ids.length} marked reviewed`)}>
@@ -187,7 +188,7 @@ export function TransactionsView({ data, filters, invalidFilters }: { data: { ro
             >
               <Trash2 /> Delete
             </Button>
-            <Button size="icon-sm" variant="ghost" className="text-primary-foreground hover:bg-white/10" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
+            <Button size="icon-sm" variant="ghost" className="text-white hover:bg-white/10" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
               <X />
             </Button>
           </div>
@@ -204,7 +205,7 @@ export function TransactionsView({ data, filters, invalidFilters }: { data: { ro
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1080px] text-sm">
-              <thead className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground">
+              <thead className="border-b bg-foreground/[0.03] text-left text-xs font-medium text-muted-foreground">
                 <tr>
                   <th className="w-10 px-4 py-2.5">
                     <Checkbox aria-label="Select all on this page" checked={all ? true : selected.size ? "indeterminate" : false} onCheckedChange={(c) => setSelected(c === true ? new Set(data.rows.map((r) => r.id)) : new Set())} />
@@ -263,7 +264,7 @@ export function TransactionsView({ data, filters, invalidFilters }: { data: { ro
                         <span className="text-xs text-muted-foreground">—</span>
                       ) : t.category_name ? (
                         <span className="inline-flex max-w-full items-center gap-1.5 truncate text-[13px]">
-                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.category_color ?? undefined }} />
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: themeColor(t.category_color) }} />
                           <span className="truncate">{t.category_name}</span>
                           {t.category_source === "rule" && (
                             <Tip content="Categorized by a rule">

@@ -63,6 +63,8 @@ export async function loadDemoData(tx: Queryable, userId: string, today: string)
   const card = await acct("Visa card", "credit_card", "MAD", "0", "Attijariwafa Bank");
   const wise = await acct("EUR account", "checking", "EUR", "600", "Wise");
   const loan = await acct("Car loan", "personal_loan", "MAD", "85000", "Wafasalaf");
+  await tx.query("UPDATE accounts SET interest_rate=5.9, minimum_payment=2400, payment_due_day=6 WHERE id=$1 AND user_id=$2", [loan, userId]);
+  await tx.query("UPDATE accounts SET interest_rate=22.9, minimum_payment=300, payment_due_day=25, credit_limit=20000 WHERE id=$1 AND user_id=$2", [card, userId]);
 
   const cats = await listCategories(tx, userId);
   const cat = (name: string) => cats.find((c) => c.name === name)?.id ?? null;

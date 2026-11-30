@@ -2,93 +2,138 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Finance OS palette — midnight ink, azure blue, vermillion orange.
+ *   ink        : structure, text, the sidebar
+ *   azure      : primary actions, income, positive movement, progress
+ *   vermillion : expenses, overspending, destructive actions, attention
+ * Surfaces are frosted glass over a soft ink/azure/vermillion backdrop.
+ */
 @layer base {
   :root {
-    --background: 40 20% 98%;
-    --foreground: 24 10% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 24 10% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 24 10% 11%;
-    --primary: 24 10% 12%;
-    --primary-foreground: 40 20% 98%;
-    --secondary: 40 12% 95%;
-    --secondary-foreground: 24 10% 15%;
-    --muted: 40 12% 95.5%;
-    --muted-foreground: 28 6% 44%;
-    --accent: 40 14% 94%;
-    --accent-foreground: 24 10% 12%;
-    --border: 36 14% 89.5%;
-    --input: 36 12% 86%;
-    --ring: 172 66% 30%;
-    --brand: 172 66% 28%;
-    --brand-foreground: 0 0% 100%;
-    --brand-soft: 168 45% 94%;
-    --positive: 158 84% 29%;
-    --positive-soft: 152 60% 95%;
-    --negative: 0 70% 48%;
-    --negative-soft: 0 85% 97%;
-    --warning: 34 92% 40%;
-    --warning-soft: 42 95% 94%;
-    --info: 214 78% 48%;
-    --info-soft: 214 90% 96%;
-    --sidebar: 40 16% 96.5%;
-    --sidebar-foreground: 24 8% 25%;
-    --sidebar-border: 36 14% 89%;
-    --radius: 0.75rem;
+    --ink: 218 46% 10%; /* #0E1726 */
+    --ink-soft: 218 34% 18%;
+    --azure: 211 100% 52%; /* #0A84FF */
+    --vermillion: 14 91% 54%; /* #F4511E */
 
-    --chart-income: #0f9d6b;
-    --chart-expense: #e2574c;
-    --chart-net: #257de0;
-    --chart-grid: #ebe8e3;
-    --chart-axis: #8c857d;
-    --chart-assets: #0f9d6b;
-    --chart-liabilities: #e2574c;
-    --chart-budget: #c9c3ba;
+    --background: 216 33% 96%;
+    --foreground: 218 46% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 218 46% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 218 46% 10%;
+    --primary: 218 46% 10%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 216 40% 93%;
+    --secondary-foreground: 218 46% 12%;
+    --muted: 216 38% 94%;
+    --muted-foreground: 218 15% 40%;
+    --accent: 214 60% 93%;
+    --accent-foreground: 218 46% 10%;
+    --border: 216 30% 86%;
+    --input: 216 28% 82%;
+    --ring: 211 100% 52%;
+    --brand: 211 100% 50%;
+    --brand-foreground: 0 0% 100%;
+    --brand-soft: 211 100% 95%;
+    --positive: 211 100% 42%;
+    --positive-soft: 211 100% 95%;
+    --negative: 14 88% 48%;
+    --negative-soft: 14 100% 95%;
+    --warning: 30 95% 42%;
+    --warning-soft: 36 100% 93%;
+    --info: 211 100% 45%;
+    --info-soft: 211 100% 95%;
+    --sidebar: 218 46% 10%;
+    --sidebar-foreground: 216 30% 86%;
+    --sidebar-border: 218 30% 20%;
+    --radius: 0.875rem;
+
+    --glass: 0 0% 100% / 0.5;
+    --glass-strong: 0 0% 100% / 0.78;
+    --glass-border: 0 0% 100% / 0.75;
+
+    --chart-income: #0a84ff;
+    --chart-expense: #f4511e;
+    --chart-net: #0e1726;
+    --chart-grid: rgba(14, 23, 38, 0.07);
+    --chart-axis: #6b7a90;
+    --chart-assets: #0a84ff;
+    --chart-liabilities: #f4511e;
+    --chart-budget: rgba(14, 23, 38, 0.16);
+    --chart-actual: #0a84ff;
+    --chart-warning: #d97706;
+
+    /* Categorical slots (validated: lightness band, chroma, CVD separation). */
+    --cat-1: #0a84ff;
+    --cat-2: #f4511e;
+    --cat-3: #5b6cff;
+    --cat-4: #e88a00;
+    --cat-5: #1e4e9c;
+    --cat-6: #ff8f66;
+    --cat-7: #2bb3e6;
+    --cat-8: #b23a12;
+    --cat-other: #8b97aa;
     color-scheme: light;
   }
 
   .dark {
-    --background: 24 8% 7%;
-    --foreground: 40 15% 93%;
-    --card: 24 7% 10%;
-    --card-foreground: 40 15% 93%;
-    --popover: 24 7% 11%;
-    --popover-foreground: 40 15% 93%;
-    --primary: 40 15% 93%;
-    --primary-foreground: 24 10% 10%;
-    --secondary: 24 6% 15%;
-    --secondary-foreground: 40 15% 90%;
-    --muted: 24 6% 14%;
-    --muted-foreground: 30 6% 62%;
-    --accent: 24 6% 16%;
-    --accent-foreground: 40 15% 93%;
-    --border: 24 6% 18%;
-    --input: 24 6% 22%;
-    --ring: 168 55% 45%;
-    --brand: 168 55% 45%;
-    --brand-foreground: 24 10% 8%;
-    --brand-soft: 168 30% 14%;
-    --positive: 152 55% 50%;
-    --positive-soft: 152 30% 13%;
-    --negative: 0 75% 64%;
-    --negative-soft: 0 35% 15%;
-    --warning: 38 90% 56%;
-    --warning-soft: 38 40% 13%;
-    --info: 214 85% 64%;
-    --info-soft: 214 35% 15%;
-    --sidebar: 24 8% 8.5%;
-    --sidebar-foreground: 30 8% 78%;
-    --sidebar-border: 24 6% 16%;
+    --background: 222 52% 5%;
+    --foreground: 214 40% 95%;
+    --card: 220 45% 11%;
+    --card-foreground: 214 40% 95%;
+    --popover: 220 45% 10%;
+    --popover-foreground: 214 40% 95%;
+    --primary: 214 40% 96%;
+    --primary-foreground: 218 46% 9%;
+    --secondary: 220 35% 16%;
+    --secondary-foreground: 214 40% 92%;
+    --muted: 220 35% 15%;
+    --muted-foreground: 216 20% 66%;
+    --accent: 218 40% 18%;
+    --accent-foreground: 214 40% 96%;
+    --border: 218 34% 20%;
+    --input: 218 30% 26%;
+    --ring: 211 100% 60%;
+    --brand: 211 100% 58%;
+    --brand-foreground: 0 0% 100%;
+    --brand-soft: 211 70% 16%;
+    --positive: 207 100% 66%;
+    --positive-soft: 211 70% 15%;
+    --negative: 14 100% 64%;
+    --negative-soft: 14 60% 15%;
+    --warning: 34 95% 58%;
+    --warning-soft: 34 60% 14%;
+    --info: 207 100% 66%;
+    --info-soft: 211 70% 15%;
+    --sidebar: 222 55% 6%;
+    --sidebar-foreground: 216 30% 80%;
+    --sidebar-border: 218 34% 16%;
 
-    --chart-income: #34c38f;
-    --chart-expense: #eb6263;
-    --chart-net: #338ced;
-    --chart-grid: #2a2725;
-    --chart-axis: #8f8780;
-    --chart-assets: #34c38f;
-    --chart-liabilities: #eb6263;
-    --chart-budget: #4a4541;
+    --glass: 220 45% 12% / 0.55;
+    --glass-strong: 220 45% 10% / 0.82;
+    --glass-border: 210 60% 90% / 0.09;
+
+    --chart-income: #3d9bff;
+    --chart-expense: #ff6a3d;
+    --chart-net: #e6edf7;
+    --chart-grid: rgba(230, 237, 247, 0.07);
+    --chart-axis: #8d9ab0;
+    --chart-assets: #3d9bff;
+    --chart-liabilities: #ff6a3d;
+    --chart-budget: rgba(230, 237, 247, 0.16);
+    --chart-actual: #3d9bff;
+    --chart-warning: #f59e1b;
+
+    --cat-1: #2f8cff;
+    --cat-2: #f4511e;
+    --cat-3: #6f7cff;
+    --cat-4: #cc8008;
+    --cat-5: #4a7bd0;
+    --cat-6: #e8774f;
+    --cat-7: #1fa2d2;
+    --cat-8: #d14a1a;
+    --cat-other: #7d8aa0;
     color-scheme: dark;
   }
 
@@ -107,20 +152,76 @@
     font-variant-numeric: tabular-nums;
   }
   ::selection {
-    background: hsl(var(--brand) / 0.18);
+    background: hsl(var(--azure) / 0.22);
   }
 }
 
 @layer components {
+  /* Soft ink / azure / vermillion light field behind every glass surface. */
+  .app-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(54rem 38rem at 12% -6%, hsl(var(--azure) / 0.26), transparent 62%),
+      radial-gradient(46rem 34rem at 102% 18%, hsl(var(--vermillion) / 0.2), transparent 60%),
+      radial-gradient(40rem 30rem at 38% 58%, hsl(var(--azure) / 0.1), transparent 65%),
+      radial-gradient(44rem 34rem at 78% 112%, hsl(var(--vermillion) / 0.14), transparent 60%),
+      hsl(var(--background));
+  }
+  .dark .app-backdrop {
+    background:
+      radial-gradient(54rem 38rem at 12% -6%, hsl(var(--azure) / 0.3), transparent 62%),
+      radial-gradient(46rem 34rem at 102% 18%, hsl(var(--vermillion) / 0.18), transparent 60%),
+      radial-gradient(40rem 30rem at 38% 58%, hsl(214 90% 40% / 0.14), transparent 65%),
+      radial-gradient(44rem 34rem at 78% 112%, hsl(var(--vermillion) / 0.12), transparent 60%),
+      hsl(var(--background));
+  }
+
+  /* Frosted glass. */
+  .glass {
+    background: linear-gradient(145deg, hsl(var(--glass)), hsl(var(--glass)) 60%, hsl(0 0% 100% / 0.02));
+    box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.35);
+    border: 1px solid hsl(var(--glass-border));
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+  }
+  .glass-strong {
+    background: hsl(var(--glass-strong));
+    border: 1px solid hsl(var(--glass-border));
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
+  }
+  .glass-ink {
+    background: hsl(var(--ink) / 0.9);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+  }
+  .dark .glass-ink {
+    background: hsl(222 55% 6% / 0.72);
+  }
+
   .page-enter {
     animation: fade-up 0.28s ease-out both;
   }
   .card-hover {
-    @apply transition-shadow duration-200 hover:shadow-card-hover;
+    @apply transition-[box-shadow,transform] duration-200 hover:shadow-card-hover;
   }
   .focus-ring {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
+  .text-gradient {
+    background: linear-gradient(100deg, hsl(var(--azure)), hsl(var(--vermillion)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* Browsers without backdrop-filter get solid surfaces instead of see-through ones. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-strong { background: hsl(var(--card)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -133,5 +234,5 @@
 /* Recharts polish */
 .recharts-cartesian-grid line { stroke: var(--chart-grid); }
 .recharts-text { fill: var(--chart-axis); font-size: 11px; }
-.recharts-tooltip-cursor { fill: hsl(var(--muted)); }
+.recharts-tooltip-cursor { fill: hsl(var(--azure) / 0.06); }
 .recharts-surface:focus, .recharts-wrapper:focus, .recharts-sector:focus { outline: none; }

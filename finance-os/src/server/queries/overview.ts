@@ -22,6 +22,14 @@ export async function getOverview(tx: Queryable, user: SessionUser, today: strin
   const range = resolveRange(sp.cf, today, "6m", { from: sp.cff, to: sp.cft });
   const [{ n: accountCount }] = await tx.query<{ n: number }>("SELECT count(*) AS n FROM accounts WHERE user_id=$1", [user.id]);
   const [{ n: txCount }] = await tx.query<{ n: number }>("SELECT count(*) AS n FROM transactions WHERE user_id=$1", [user.id]);
+  const [setupCounts] = await tx.query<{ recurring: number; goals: number; debts_missing: number; debts: number }>(
+    `SELECT (SELECT count(*) FROM recurring_payments WHERE user_id=$1) AS recurring,
+            (SELECT count(*) FROM savings_goals WHERE user_id=$1) AS goals,
+            (SELECT count(*) FROM accounts WHERE user_id=$1 AND NOT is_archived AND type IN ('credit_card','personal_loan','mortgage','other_liability')) AS debts,
+            (SELECT count(*) FROM accounts WHERE user_id=$1 AND NOT is_archived AND type IN ('credit_card','personal_loan','mortgage','other_liability')
+                AND (interest_rate IS NULL OR minimum_payment IS NULL)) AS debts_missing`,
+    [user.id],
+  );
 
   const histStart = format(subMonths(parseISO(today), 6), "yyyy-MM-01");
   const earliest = [period.prevFrom, range.from, histStart].sort()[0];
@@ -72,6 +80,14 @@ export async function getOverview(tx: Queryable, user: SessionUser, today: strin
     period,
     range,
     empty: { accounts: Number(accountCount) === 0, transactions: Number(txCount) === 0 },
+    setup: {
+      accounts: Number(accountCount) > 0,
+      transactions: Number(txCount) > 0,
+      budget: budget.items.length > 0,
+      recurring: Number(setupCounts.recurring) > 0,
+      goals: Number(setupCounts.goals) > 0,
+      debts: Number(setupCounts.debts) > 0 ? Number(setupCounts.debts_missing) === 0 : null,
+    },
     netWorth: {
       value: nw.netWorth,
       assets: nw.assets,

@@ -71,7 +71,26 @@ export const changePasswordSchema = z
   .refine((d) => d.newPassword === d.confirmPassword, { message: "Passwords do not match", path: ["confirmPassword"] });
 
 // ------------------------------------------------------------------ accounts
-export const accountSchema = z.object({
+const optionalAmount = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .transform((v) => (v === null || v === undefined || String(v).trim() === "" ? null : normalizeAmountInput(String(v))))
+  .refine((s) => s === null || (/^\d+(\.\d{1,2})?$/.test(s) && Number(s) <= MAX), { message: "Enter an amount with up to 2 decimals" });
+
+export const debtDetailsSchema = z.object({
+  interestRate: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((v) => (v === null || v === undefined || String(v).trim() === "" ? null : normalizeAmountInput(String(v).replace("%", ""))))
+    .refine((s) => s === null || (/^\d+(\.\d{1,4})?$/.test(s) && Number(s) <= 100), { message: "Enter an annual rate between 0 and 100%" }),
+  minimumPayment: optionalAmount,
+  paymentDueDay: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((v) => (v === null || v === undefined || String(v).trim() === "" ? null : Number(v)))
+    .refine((n) => n === null || (Number.isInteger(n) && n >= 1 && n <= 31), { message: "Enter a day between 1 and 31" }),
+  creditLimit: optionalAmount,
+});
+export type DebtDetailsInput = z.input<typeof debtDetailsSchema>;
+
+export const accountSchema = debtDetailsSchema.extend({
   name: z.string().trim().min(1, { message: "Name is required" }).max(80),
   type: z.enum(ACCOUNT_TYPES),
   institution: optText(80),

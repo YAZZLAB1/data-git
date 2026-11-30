@@ -11,5 +11,5 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const today = todayInZone(user.timezone);
   const data = await withUser(user.id, (tx) => getOverview(tx, user, today, sp));
-  return <OverviewView d={data} />;
+  return <OverviewView d={data} firstName={user.fullName.split(" ")[0] ?? ""} />;
 }

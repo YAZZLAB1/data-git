@@ -1,7 +1,36 @@
-/** Categorical chart palette (validated light-mode order). Slot order is fixed. */
-export const PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"] as const;
-export const PALETTE_DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"] as const;
-export const OTHER_COLOR = "#9a9a9a";
+/**
+ * Categorical palette (light-mode hex, stored on new categories). Validated for
+ * lightness band, chroma and colour-blind separation in both themes; the dark-mode
+ * steps live in globals.css as --cat-1…--cat-8.
+ */
+export const PALETTE = ["#0a84ff", "#f4511e", "#5b6cff", "#e88a00", "#1e4e9c", "#ff8f66", "#2bb3e6", "#b23a12"] as const;
+export const OTHER_COLOR = "var(--cat-other)";
+
+/**
+ * Stored category colours are user data and are never rewritten. At render time
+ * they map onto the current theme's slots, so colours created with the previous
+ * palette (and the current one) follow light/dark mode. Unknown colours (custom
+ * picks) are drawn as stored.
+ */
+const COLOR_SLOTS: Record<string, string> = {
+  // current palette
+  "#0a84ff": "var(--cat-1)", "#f4511e": "var(--cat-2)", "#5b6cff": "var(--cat-3)", "#e88a00": "var(--cat-4)",
+  "#1e4e9c": "var(--cat-5)", "#ff8f66": "var(--cat-6)", "#2bb3e6": "var(--cat-7)", "#b23a12": "var(--cat-8)",
+  // previous palette
+  "#257de0": "var(--cat-1)", "#f47230": "var(--cat-2)", "#6a4ce2": "var(--cat-3)", "#f2a600": "var(--cat-4)",
+  "#008a17": "var(--cat-5)", "#ee7fac": "var(--cat-6)", "#00b894": "var(--cat-7)", "#ec4647": "var(--cat-8)",
+  "#8a8a8a": "var(--cat-other)", "#9a9a9a": "var(--cat-other)",
+};
+
+export function themeColor(color: string | null | undefined): string {
+  if (!color) return "var(--cat-other)";
+  return COLOR_SLOTS[color.toLowerCase()] ?? color;
+}
+
+/** Background tint for a (possibly CSS-variable) colour. */
+export function tint(color: string | null | undefined, percent = 14): string {
+  return `color-mix(in srgb, ${themeColor(color)} ${percent}%, transparent)`;
+}
 
 export interface DefaultCategory {
   name: string;

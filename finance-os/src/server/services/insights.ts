@@ -14,6 +14,9 @@ import { getBudgetMonth } from "./budgets";
 import { listRecurring, recurringTotals, detectRecurring } from "./recurring";
 import { listGoals } from "./goals";
 import { listCategories } from "./categories";
+import { getDebtOverview } from "./debt";
+import { simulatePayoff } from "@/lib/finance/debt";
+import { addMonths } from "date-fns";
 
 export type InsightType = "spending" | "budget" | "savings" | "recurring" | "cash_flow" | "goals" | "data_quality";
 export interface Insight {
@@ -309,6 +312,46 @@ export async function computeInsights(tx: Queryable, userId: string, ctx: Ctx): 
         action: { label: "Create an emergency fund goal", href: "/goals" },
       });
     }
+  }
+
+  // 9b. Debt: what an extra monthly payment would change (scenario).
+  const debt = await getDebtOverview(tx, userId, base, today, rates);
+  const debts = debt.debts.filter((d) => d.owed > 0 && d.owedBase !== null && d.apr !== null && d.minPaymentBase !== null);
+  if (debts.length) {
+    const inputs = debts.map((d) => ({ id: d.id, name: d.name, balance: d.owedBase!, apr: d.apr!, minPayment: d.minPaymentBase! }));
+    const extra = Math.max(10000, Math.round(debt.totals.minimums * 0.2 / 5000) * 5000);
+    const basePlan = simulatePayoff(inputs, 0, "avalanche");
+    const better = simulatePayoff(inputs, extra, "avalanche");
+    if (basePlan.feasible && better.feasible && basePlan.months - better.months >= 1) {
+      out.push({
+        fingerprint: `debt-extra:${monthKey}:${extra}`,
+        type: "savings",
+        priority: debt.totals.apr !== null && debt.totals.apr >= 15 ? "medium" : "low",
+        basis: "scenario",
+        title: `Paying ${m(extra)} more a month could make you debt-free ${basePlan.months - better.months} month${basePlan.months - better.months === 1 ? "" : "s"} sooner`,
+        body: `With minimum payments only, your tracked debts would be paid off around ${format(addMonths(parseISO(today), basePlan.months), "MMMM yyyy")}. Adding ${m(extra)} a month (highest interest first) brings that to ${format(addMonths(parseISO(today), better.months), "MMMM yyyy")} and saves about ${m(basePlan.totalInterest - better.totalInterest)} in interest.`,
+        figures: [
+          { label: "Total owed", value: m(debt.totals.owed) },
+          { label: "Interest saved", value: m(basePlan.totalInterest - better.totalInterest) },
+          { label: "Months sooner", value: String(basePlan.months - better.months) },
+        ],
+        assumptions: "Assumes fixed interest rates, minimums paid on time and no new borrowing.",
+        action: { label: "Open payoff planner", href: "/debt" },
+      });
+    }
+  }
+  const missingDebt = debt.debts.filter((d) => d.missingDetails);
+  if (missingDebt.length) {
+    out.push({
+      fingerprint: `debt-details:${missingDebt.map((d) => d.id).join(",")}`,
+      type: "data_quality",
+      priority: "low",
+      basis: "actual",
+      title: `Add interest rates and minimums to ${missingDebt.length} debt${missingDebt.length === 1 ? "" : "s"}`,
+      body: `${missingDebt.map((d) => d.name).join(", ")} ${missingDebt.length === 1 ? "is" : "are"} missing an interest rate or minimum payment, so the payoff plan can't be precise.`,
+      figures: [{ label: "Debts to complete", value: String(missingDebt.length) }],
+      action: { label: "Open Debt", href: "/debt" },
+    });
   }
 
   // 10. Data quality.

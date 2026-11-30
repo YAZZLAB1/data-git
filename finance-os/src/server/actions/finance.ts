@@ -4,6 +4,7 @@ import {
   accountSchema,
   allocationSchema,
   balanceUpdateSchema,
+  debtDetailsSchema,
   categorySchema,
   contributionSchema,
   exchangeRateSchema,
@@ -37,6 +38,9 @@ export async function archiveAccountAction(id: string, archived: boolean) {
 }
 export async function deleteAccountAction(id: string) {
   return run(({ user, tx }) => accounts.deleteAccount(tx, user.id, uuid.parse(id)), { message: "Account deleted" });
+}
+export async function updateDebtDetailsAction(id: string, input: unknown) {
+  return run(({ user, tx }) => accounts.updateDebtDetails(tx, user.id, uuid.parse(id), debtDetailsSchema.parse(input)), { message: "Debt details saved" });
 }
 export async function updateBalanceAction(input: unknown) {
   return run(async ({ user, tx }) => {

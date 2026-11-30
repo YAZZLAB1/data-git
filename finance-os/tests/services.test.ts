@@ -15,6 +15,7 @@ import { addContribution, listGoals, saveGoal } from "@/server/services/goals";
 import { markPaid, saveRecurring, listRecurring } from "@/server/services/recurring";
 import { saveRule, suggestCategory } from "@/server/services/rules";
 import { upsertRate } from "@/server/services/currency";
+import { getDebtOverview, nextDueDate } from "@/server/services/debt";
 
 const TODAY = "2026-11-26";
 
@@ -96,7 +97,20 @@ describe("sample data, insights and assistant", () => {
       expect(a2.calculation.length).toBeGreaterThan(2);
       const goals = await listGoals(tx, u.id, TODAY);
       expect(goals.find((g) => g.name === "New motorcycle")!.saved).toBe(1_250_000);
+      const debt = await getDebtOverview(tx, u.id, "MAD", TODAY);
+      const loan = debt.debts.find((d) => d.name === "Car loan")!;
+      expect(loan).toMatchObject({ apr: 5.9, minPayment: 240_000, dueDay: 6, owed: 5_796_000 });
+      expect(loan.paidDownPercent).toBeCloseTo(((85_000 - 57_960) / 85_000) * 100);
+      expect(debt.totals.owed).toBe(debt.debts.reduce((s, d) => s + (d.owedBase ?? 0), 0));
     });
+  });
+});
+
+describe("debt helpers", () => {
+  it("finds the next due date, clamping to short months", () => {
+    expect(nextDueDate("2026-11-26", 6)).toBe("2026-12-06");
+    expect(nextDueDate("2026-11-26", 28)).toBe("2026-11-28");
+    expect(nextDueDate("2027-02-10", 31)).toBe("2027-02-28");
   });
 });
 
@@ -211,6 +225,8 @@ describe("security & backup", () => {
     const nwA = await withUser(a.id, (tx) => currentNetWorth(tx, a.id, "MAD", TODAY));
     const nwB = await withUser(b.id, (tx) => currentNetWorth(tx, b.id, "MAD", TODAY));
     expect(nwB.netWorth).toBe(nwA.netWorth);
+    const debtB = await withUser(b.id, (tx) => getDebtOverview(tx, b.id, "MAD", TODAY));
+    expect(debtB.debts.find((d) => d.name === "Car loan")).toMatchObject({ apr: 5.9, dueDay: 6 });
     const la = await withUser(a.id, (tx) => loadLines(tx, a.id, "2025-01-01", TODAY, "MAD"));
     const lb = await withUser(b.id, (tx) => loadLines(tx, b.id, "2025-01-01", TODAY, "MAD"));
     expect(summarize(lb.lines)).toEqual(summarize(la.lines));

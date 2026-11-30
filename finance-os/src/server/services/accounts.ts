@@ -15,6 +15,10 @@ export interface AccountRow {
   opening_date: string;
   notes: string | null;
   is_archived: boolean;
+  interest_rate: string | null;
+  minimum_payment: string | null;
+  payment_due_day: number | null;
+  credit_limit: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -27,7 +31,8 @@ export interface Account extends AccountRow {
   lastActivity: string | null;
 }
 
-const COLS = "a.id, a.name, a.type, a.institution, a.currency, a.opening_balance, a.opening_date, a.notes, a.is_archived, a.created_at, a.updated_at";
+const COLS =
+  "a.id, a.name, a.type, a.institution, a.currency, a.opening_balance, a.opening_date, a.notes, a.is_archived, a.interest_rate, a.minimum_payment, a.payment_due_day, a.credit_limit, a.created_at, a.updated_at";
 
 /** Accounts with balances computed from the opening balance and the full ledger. */
 export async function listAccounts(tx: Queryable, userId: string, opts: { includeArchived?: boolean; asOf?: string } = {}): Promise<Account[]> {
@@ -114,27 +119,38 @@ export async function rebuildAccounts(tx: Queryable, userId: string, ids: Iterab
   for (const id of [...new Set(ids)].sort()) await rebuildSnapshots(tx, userId, id);
 }
 
-export async function createAccount(
-  tx: Queryable,
-  userId: string,
-  d: { name: string; type: AccountType; institution: string | null; currency: string; openingBalance: string; openingDate: string; notes: string | null },
-) {
+export interface DebtDetails {
+  interestRate?: string | null;
+  minimumPayment?: string | null;
+  paymentDueDay?: number | null;
+  creditLimit?: string | null;
+}
+
+type AccountData = { name: string; type: AccountType; institution: string | null; currency: string; openingBalance: string; openingDate: string; notes: string | null } & DebtDetails;
+
+/** Debt fields only apply to liabilities; assets store NULL. */
+function debtValues(d: AccountData) {
+  const liability = accountClass(d.type) === "liability";
+  return [
+    liability ? (d.interestRate ?? null) : null,
+    liability ? (d.minimumPayment ?? null) : null,
+    liability ? (d.paymentDueDay ?? null) : null,
+    liability && d.type === "credit_card" ? (d.creditLimit ?? null) : null,
+  ];
+}
+
+export async function createAccount(tx: Queryable, userId: string, d: AccountData) {
   const [row] = await tx.query<{ id: string }>(
-    `INSERT INTO accounts (user_id, name, type, institution, currency, opening_balance, opening_date, notes)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-    [userId, d.name, d.type, d.institution, d.currency, d.openingBalance, d.openingDate, d.notes],
+    `INSERT INTO accounts (user_id, name, type, institution, currency, opening_balance, opening_date, notes, interest_rate, minimum_payment, payment_due_day, credit_limit)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+    [userId, d.name, d.type, d.institution, d.currency, d.openingBalance, d.openingDate, d.notes, ...debtValues(d)],
   );
   await rebuildSnapshots(tx, userId, row.id);
   await audit(tx, userId, "create", "account", row.id, { name: d.name, type: d.type, openingBalance: d.openingBalance, currency: d.currency });
   return row.id;
 }
 
-export async function updateAccount(
-  tx: Queryable,
-  userId: string,
-  id: string,
-  d: { name: string; type: AccountType; institution: string | null; currency: string; openingBalance: string; openingDate: string; notes: string | null },
-) {
+export async function updateAccount(tx: Queryable, userId: string, id: string, d: AccountData) {
   const before = await getAccountRow(tx, userId, id);
   const [{ n, first }] = await tx.query<{ n: number; first: string | null }>(
     "SELECT count(*) AS n, min(date) AS first FROM ledger_entries WHERE account_id=$1 AND user_id=$2",
@@ -147,15 +163,31 @@ export async function updateAccount(
   if (first && d.openingDate > first)
     throw new UserError(`The opening date must be on or before the first transaction (${first}).`, "openingDate");
   await tx.query(
-    `UPDATE accounts SET name=$1, type=$2, institution=$3, currency=$4, opening_balance=$5, opening_date=$6, notes=$7
-      WHERE id=$8 AND user_id=$9`,
-    [d.name, d.type, d.institution, d.currency, d.openingBalance, d.openingDate, d.notes, id, userId],
+    `UPDATE accounts SET name=$1, type=$2, institution=$3, currency=$4, opening_balance=$5, opening_date=$6, notes=$7,
+            interest_rate=$8, minimum_payment=$9, payment_due_day=$10, credit_limit=$11
+      WHERE id=$12 AND user_id=$13`,
+    [d.name, d.type, d.institution, d.currency, d.openingBalance, d.openingDate, d.notes, ...debtValues(d), id, userId],
   );
   await rebuildSnapshots(tx, userId, id);
   await audit(tx, userId, "update", "account", id, {
     before: { name: before.name, openingBalance: before.opening_balance, openingDate: before.opening_date },
     after: { name: d.name, openingBalance: d.openingBalance, openingDate: d.openingDate },
   });
+}
+
+/** Update only the debt details of a liability account. */
+export async function updateDebtDetails(tx: Queryable, userId: string, id: string, d: DebtDetails) {
+  const a = await getAccountRow(tx, userId, id);
+  if (accountClass(a.type) !== "liability") throw new UserError("Debt details only apply to credit cards, loans and other debts.");
+  await tx.query("UPDATE accounts SET interest_rate=$1, minimum_payment=$2, payment_due_day=$3, credit_limit=$4 WHERE id=$5 AND user_id=$6", [
+    d.interestRate ?? null,
+    d.minimumPayment ?? null,
+    d.paymentDueDay ?? null,
+    a.type === "credit_card" ? (d.creditLimit ?? null) : null,
+    id,
+    userId,
+  ]);
+  await audit(tx, userId, "update_debt_details", "account", id, { name: a.name, ...d });
 }
 
 export async function setArchived(tx: Queryable, userId: string, id: string, archived: boolean) {

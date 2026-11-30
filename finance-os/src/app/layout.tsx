@@ -24,8 +24,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: themeScript(user?.theme ?? "system") }} />
       </head>
       <body className="min-h-screen font-sans">
+        <div className="app-backdrop" aria-hidden />
         {children}
-        <Toaster position="bottom-right" toastOptions={{ classNames: { toast: "!rounded-xl !border-border !bg-popover !text-popover-foreground !shadow-card-hover" } }} />
+        <Toaster position="bottom-right" toastOptions={{ classNames: { toast: "glass-strong !rounded-xl !border-0 !text-popover-foreground !shadow-card-hover", actionButton: "!bg-brand !text-white" } }} />
       </body>
     </html>
   );

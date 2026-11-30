@@ -13,7 +13,7 @@ export function DropdownMenuContent({ className, align = "end", ...props }: Reac
       <DM.Content
         align={align}
         sideOffset={6}
-        className={cn("z-50 min-w-[180px] overflow-hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-card-hover data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95", className)}
+        className={cn("z-50 min-w-[180px] overflow-hidden rounded-xl glass-strong p-1 text-popover-foreground shadow-card-hover data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95", className)}
         {...props}
       />
     </DM.Portal>
@@ -45,7 +45,7 @@ export function PopoverContent({ className, align = "end", ...props }: React.Com
       <PopoverPrimitive.Content
         align={align}
         sideOffset={6}
-        className={cn("z-50 rounded-xl border bg-popover p-4 text-popover-foreground shadow-card-hover outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95", className)}
+        className={cn("z-50 rounded-xl glass-strong p-4 text-popover-foreground shadow-card-hover outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95", className)}
         {...props}
       />
     </PopoverPrimitive.Portal>
@@ -58,7 +58,7 @@ export function Tip({ content, children, side = "top" }: { content: React.ReactN
     <TooltipPrimitive.Root delayDuration={250}>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
-        <TooltipPrimitive.Content side={side} sideOffset={6} className="z-[70] max-w-xs rounded-lg bg-primary px-2.5 py-1.5 text-xs text-primary-foreground shadow-md data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0">
+        <TooltipPrimitive.Content side={side} sideOffset={6} className="z-[70] max-w-xs rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-md dark:bg-white dark:text-ink data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0">
           {content}
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>

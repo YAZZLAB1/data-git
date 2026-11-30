@@ -18,7 +18,9 @@ import { useFmt } from "@/components/common/prefs";
 import { useUpdateParams } from "@/components/layout/period-filter";
 import { useQuickAdd } from "@/components/layout/quick-add";
 import { CompactTxRow } from "@/components/transactions/tx-row";
-import { PALETTE } from "@/lib/constants";
+import { themeColor } from "@/lib/constants";
+
+const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `var(--cat-${i})`);
 import { missingRateMessage } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 
@@ -134,9 +136,9 @@ function SpendingTab({ d }: { d: AnalyticsData }) {
     return d.trend.categories
       .filter((c) => chosen.includes(c.key))
       .map((c) => {
-        let color = c.color.toLowerCase();
-        if (used.has(color)) color = PALETTE.find((p) => !used.has(p.toLowerCase())) ?? color;
-        used.add(color.toLowerCase());
+        let color = themeColor(c.color);
+        if (used.has(color)) color = SLOTS.find((p) => !used.has(p)) ?? color;
+        used.add(color);
         return { key: c.key, name: c.name, color };
       });
   })();
@@ -203,7 +205,7 @@ function SpendingTab({ d }: { d: AnalyticsData }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setChosen((x) => (on ? x.filter((k) => k !== c.key) : x.length >= 8 ? x : [...x, c.key]))}
-                  className={cn("rounded-full border px-2.5 py-1 text-xs transition-colors", on ? "border-foreground/20 bg-foreground text-background" : "text-muted-foreground hover:bg-accent")}
+                  className={cn("rounded-full border px-2.5 py-1 text-xs transition-colors", on ? "border-transparent bg-brand text-brand-foreground" : "text-muted-foreground hover:bg-accent")}
                 >
                   {c.name}
                 </button>
@@ -260,7 +262,7 @@ function NetWorthTab({ d }: { d: AnalyticsData }) {
         actions={<Select size="sm" className="w-[160px]" aria-label="As of" value={d.asOf.key} onValueChange={(v) => update({ asof: v === "today" ? null : v })} options={Object.entries(AS_OF).map(([k, l]) => ({ value: k, label: l }))} />}
         table={{ headers: ["Account", "Balance", "Share"], rows: d.distribution.map((a) => [a.name, f.money(a.value), f.pct((a.value / total) * 100)]) }}
       >
-        <DonutChart data={d.distribution.map((a, i) => ({ id: a.id, name: a.name, value: a.value, color: PALETTE[i % PALETTE.length] }))} centerLabel="Total assets" />
+        <DonutChart data={d.distribution.map((a, i) => ({ id: a.id, name: a.name, value: a.value, color: SLOTS[i % SLOTS.length] }))} centerLabel="Total assets" />
       </ChartCard>
     </div>
   );

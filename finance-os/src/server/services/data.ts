@@ -70,7 +70,11 @@ interface Spec {
 }
 
 const SPECS: Spec[] = [
-  { table: "accounts", cols: ["id", "name", "type", "institution", "currency", "opening_balance", "opening_date", "notes", "is_archived", "created_at"], refs: [] },
+  {
+    table: "accounts",
+    cols: ["id", "name", "type", "institution", "currency", "opening_balance", "opening_date", "notes", "is_archived", "interest_rate", "minimum_payment", "payment_due_day", "credit_limit", "created_at"],
+    refs: [],
+  },
   { table: "categories", cols: ["id", "name", "kind", "icon", "color", "is_system", "is_discretionary", "is_archived", "sort_order"], refs: [] },
   { table: "tags", cols: ["id", "name", "color"], refs: [] },
   { table: "imports", cols: ["id", "filename", "account_id", "total_rows", "imported_rows", "duplicate_rows", "error_rows", "skipped_rows", "errors", "created_at"], refs: [{ col: "account_id", table: "accounts" }], json: ["errors"] },
@@ -109,7 +113,7 @@ const PROFILE_COLS = ["full_name", "base_currency", "date_format", "number_local
 export async function buildBackup(tx: Queryable, userId: string) {
   const data: Record<string, unknown[]> = {};
   for (const s of SPECS) {
-    data[s.table] = await tx.query(`SELECT ${s.cols.map((c) => (c === "amount" || c.endsWith("_amount") || c === "rate" || c === "opening_balance" || c === "fx_rate" ? `${c}::text AS ${c}` : c)).join(", ")} FROM ${s.table} WHERE user_id = $1`, [userId]);
+    data[s.table] = await tx.query(`SELECT ${s.cols.map((c) => (c === "amount" || c.endsWith("_amount") || c === "rate" || c === "opening_balance" || c === "fx_rate" || c === "interest_rate" || c === "minimum_payment" || c === "credit_limit" ? `${c}::text AS ${c}` : c)).join(", ")} FROM ${s.table} WHERE user_id = $1`, [userId]);
   }
   const [profile] = await tx.query(`SELECT ${PROFILE_COLS.join(", ")} FROM profiles WHERE user_id=$1`, [userId]);
   await audit(tx, userId, "backup", "user", userId, {});

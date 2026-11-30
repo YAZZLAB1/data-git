@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import { useFmt } from "@/components/common/prefs";
 import { ChartTooltip, Legend } from "./chart-card";
-import { OTHER_COLOR } from "@/lib/constants";
+import { OTHER_COLOR, themeColor } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const axisProps = { tickLine: false, axisLine: false, fontSize: 11, tickMargin: 8 } as const;
@@ -148,7 +148,7 @@ export function DonutChart({
               className={cn(onSelect && "cursor-pointer")}
             >
               {slices.map((s, i) => (
-                <Cell key={String(s.id) + i} fill={s.color} opacity={selected && selected !== s.id ? 0.35 : hover !== null && hover !== i ? 0.55 : 1} />
+                <Cell key={String(s.id) + i} fill={themeColor(s.color)} opacity={selected && selected !== s.id ? 0.35 : hover !== null && hover !== i ? 0.55 : 1} />
               ))}
             </Pie>
           </PieChart>
@@ -170,7 +170,7 @@ export function DonutChart({
               disabled={!onSelect}
               className={cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors", onSelect && "hover:bg-accent", selected === s.id && "bg-accent")}
             >
-              <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: themeColor(s.color) }} />
               <span className="flex-1 truncate">{s.name}</span>
               <span className="num text-muted-foreground">{f.pct((s.value / total) * 100)}</span>
               <span className="num w-[92px] text-right font-medium">{f.money(s.value, currency, { fractionDigits: 0 })}</span>
@@ -196,7 +196,7 @@ export function HBarChart({ data, onSelect, color = "var(--chart-expense)" }: { 
               <span className="num font-medium">{f.money(d.value, undefined, { fractionDigits: 0 })}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${(d.value / max) * 100}%`, background: d.color ?? color }} />
+              <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${(d.value / max) * 100}%`, background: d.color ? themeColor(d.color) : color }} />
             </div>
           </button>
         </li>
@@ -255,7 +255,7 @@ export function StackedCategoryChart({ data, series }: { data: Record<string, nu
   const m = useMoneyAxis();
   return (
     <div className="flex h-full flex-col gap-2">
-      <Legend items={series.map((s) => ({ label: s.name, color: s.color }))} />
+      <Legend items={series.map((s) => ({ label: s.name, color: themeColor(s.color) }))} />
       <div className="min-h-0 flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%">
@@ -264,7 +264,7 @@ export function StackedCategoryChart({ data, series }: { data: Record<string, nu
             <YAxis {...axisProps} tickFormatter={m.tick} width={56} />
             <Tooltip content={<ChartTooltip format={m.full} />} />
             {series.map((s, i) => (
-              <Bar key={s.key} dataKey={s.key} name={s.name} stackId="a" fill={s.color} stroke="hsl(var(--card))" strokeWidth={1} radius={i === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} maxBarSize={40} animationDuration={600} />
+              <Bar key={s.key} dataKey={s.key} name={s.name} stackId="a" fill={themeColor(s.color)} stroke="hsl(var(--card))" strokeWidth={1} radius={i === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} maxBarSize={40} animationDuration={600} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -278,7 +278,7 @@ export function BudgetVsActualChart({ data }: { data: { name: string; budget: nu
   const m = useMoneyAxis();
   return (
     <div className="flex h-full flex-col gap-2">
-      <Legend items={[{ label: "Budget", color: "var(--chart-budget)" }, { label: "Actual", color: "hsl(var(--foreground) / 0.7)" }, { label: "Over budget", color: "var(--chart-expense)" }]} />
+      <Legend items={[{ label: "Budget", color: "var(--chart-budget)" }, { label: "Actual", color: "var(--chart-actual)" }, { label: "Near limit", color: "var(--chart-warning)" }, { label: "Over budget", color: "var(--chart-expense)" }]} />
       <div className="min-h-0 flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barGap={2} barCategoryGap="22%">
@@ -289,7 +289,7 @@ export function BudgetVsActualChart({ data }: { data: { name: string; budget: nu
             <Bar dataKey="budget" name="Budget" fill="var(--chart-budget)" radius={[4, 4, 0, 0]} maxBarSize={26} />
             <Bar dataKey="actual" name="Actual" radius={[4, 4, 0, 0]} maxBarSize={26}>
               {data.map((d, i) => (
-                <Cell key={i} fill={d.state === "over" ? "var(--chart-expense)" : d.state === "warning" ? "hsl(var(--warning))" : "hsl(var(--foreground) / 0.7)"} />
+                <Cell key={i} fill={d.state === "over" ? "var(--chart-expense)" : d.state === "warning" ? "var(--chart-warning)" : "var(--chart-actual)"} />
               ))}
             </Bar>
           </BarChart>

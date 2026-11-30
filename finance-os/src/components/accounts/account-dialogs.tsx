@@ -3,10 +3,10 @@ import * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { accountSchema, balanceUpdateSchema, type AccountInput } from "@/lib/validation";
+import { accountSchema, balanceUpdateSchema, debtDetailsSchema, type AccountInput, type DebtDetailsInput } from "@/lib/validation";
 import { ACCOUNT_TYPE_LABELS, ASSET_TYPES, LIABILITY_TYPES, accountClass } from "@/lib/finance/ledger";
 import { CURRENCIES, centsToDecimal } from "@/lib/finance/money";
-import { createAccountAction, updateAccountAction, updateBalanceAction } from "@/server/actions/finance";
+import { createAccountAction, updateAccountAction, updateBalanceAction, updateDebtDetailsAction } from "@/server/actions/finance";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -25,15 +25,31 @@ export interface EditableAccount {
   notes: string | null;
   transactionCount: number;
   balance: number;
+  interest_rate?: string | null;
+  minimum_payment?: string | null;
+  payment_due_day?: number | null;
+  credit_limit?: string | null;
 }
 
-export function AccountDialog({ open, onOpenChange, account }: { open: boolean; onOpenChange: (o: boolean) => void; account?: EditableAccount | null }) {
+export function AccountDialog({ open, onOpenChange, account, defaultType = "checking" }: { open: boolean; onOpenChange: (o: boolean) => void; account?: EditableAccount | null; defaultType?: AccountInput["type"] }) {
   const prefs = usePrefs();
   const form = useForm<AccountInput>({
     resolver: zodResolver(accountSchema),
     values: account
-      ? { name: account.name, type: account.type as AccountInput["type"], institution: account.institution, currency: account.currency as AccountInput["currency"], openingBalance: account.opening_balance, openingDate: account.opening_date, notes: account.notes }
-      : { name: "", type: "checking", institution: "", currency: prefs.baseCurrency as AccountInput["currency"], openingBalance: "0", openingDate: prefs.today, notes: "" },
+      ? {
+          name: account.name,
+          type: account.type as AccountInput["type"],
+          institution: account.institution,
+          currency: account.currency as AccountInput["currency"],
+          openingBalance: account.opening_balance,
+          openingDate: account.opening_date,
+          notes: account.notes,
+          interestRate: account.interest_rate ?? "",
+          minimumPayment: account.minimum_payment ?? "",
+          paymentDueDay: account.payment_due_day ?? "",
+          creditLimit: account.credit_limit ?? "",
+        }
+      : { name: "", type: defaultType, institution: "", currency: prefs.baseCurrency as AccountInput["currency"], openingBalance: "0", openingDate: prefs.today, notes: "", interestRate: "", minimumPayment: "", paymentDueDay: "", creditLimit: "" },
   });
   const e = form.formState.errors;
   const type = form.watch("type");
@@ -86,6 +102,7 @@ export function AccountDialog({ open, onOpenChange, account }: { open: boolean; 
             <Field label={liability ? "Amount owed at opening" : "Opening balance"} error={e.openingBalance?.message} className="col-span-2" hint={liability ? "Enter what you owed on the opening date as a positive number." : "The balance at the start of the opening date."}>
               <Input inputMode="decimal" className="num" {...form.register("openingBalance")} invalid={!!e.openingBalance} />
             </Field>
+            {liability && <DebtFields form={form as never} type={type} />}
             <Field label="Notes (optional)" className="col-span-2">
               <Textarea rows={2} {...form.register("notes")} />
             </Field>
@@ -96,6 +113,61 @@ export function AccountDialog({ open, onOpenChange, account }: { open: boolean; 
             </Button>
             <Button type="submit" loading={form.formState.isSubmitting}>
               {account ? "Save changes" : "Add account"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Optional debt fields shown for liability accounts (used by account and debt dialogs). */
+function DebtFields({ form, type }: { form: ReturnType<typeof useForm<DebtDetailsInput>>; type: string }) {
+  const e = form.formState.errors;
+  return (
+    <div className="col-span-2 grid grid-cols-2 gap-3 rounded-xl border border-dashed p-3">
+      <p className="col-span-2 text-xs text-muted-foreground">Optional — powers the payoff plan on the Debt page.</p>
+      <Field label="Interest rate (APR %)" error={e.interestRate?.message as string | undefined}>
+        <Input inputMode="decimal" placeholder="e.g. 19.9" className="num" {...form.register("interestRate")} />
+      </Field>
+      <Field label="Minimum payment / month" error={e.minimumPayment?.message as string | undefined}>
+        <Input inputMode="decimal" placeholder="e.g. 500" className="num" {...form.register("minimumPayment")} />
+      </Field>
+      <Field label="Payment due day" error={e.paymentDueDay?.message as string | undefined} hint="Day of the month, 1–31.">
+        <Input inputMode="numeric" placeholder="e.g. 5" {...form.register("paymentDueDay")} />
+      </Field>
+      {type === "credit_card" && (
+        <Field label="Credit limit" error={e.creditLimit?.message as string | undefined}>
+          <Input inputMode="decimal" placeholder="e.g. 20000" className="num" {...form.register("creditLimit")} />
+        </Field>
+      )}
+    </div>
+  );
+}
+
+export function DebtDetailsDialog({ open, onOpenChange, account }: { open: boolean; onOpenChange: (o: boolean) => void; account: EditableAccount | null }) {
+  const form = useForm<DebtDetailsInput>({
+    resolver: zodResolver(debtDetailsSchema),
+    values: { interestRate: account?.interest_rate ?? "", minimumPayment: account?.minimum_payment ?? "", paymentDueDay: account?.payment_due_day ?? "", creditLimit: account?.credit_limit ?? "" },
+  });
+  if (!account) return null;
+  const submit = form.handleSubmit(async (v) => {
+    const r = await updateDebtDetailsAction(account.id, v);
+    if (!r.ok) return toast.error(r.error);
+    toast.success("Debt details saved");
+    onOpenChange(false);
+  });
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title={`Debt details · ${account.name}`} description="Used for the payoff plan and payment reminders. Your balance still comes from your transactions." size="sm">
+        <form onSubmit={submit} className="grid grid-cols-2 gap-3">
+          <DebtFields form={form} type={account.type} />
+          <DialogFooter className="col-span-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="brand" loading={form.formState.isSubmitting}>
+              Save details
             </Button>
           </DialogFooter>
         </form>

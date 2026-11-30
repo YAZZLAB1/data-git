@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, LogOut, Menu, Moon, Plus, Search, Settings, Sun, User } from "lucide-react";
 import { Sidebar, Avatar } from "./sidebar";
-import { NAV, titleFor, hasPeriodFilter } from "./nav";
+import { NAV, titleFor, descriptionFor, hasPeriodFilter } from "./nav";
 import { PeriodFilter } from "./period-filter";
 import { QuickAddProvider, useQuickAdd } from "./quick-add";
 import { CommandPalette } from "./command-palette";
@@ -95,9 +95,12 @@ function Shell({ user, notifications, children }: ShellProps) {
     <div className="flex min-h-screen">
       <Sidebar user={user} collapsed={collapsed} onToggle={toggleCollapsed} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-md md:px-6">
+        <header className="glass sticky top-0 z-30 flex h-16 items-center gap-3 !border-x-0 !border-t-0 px-4 md:px-6">
           <MobileNav />
-          <h1 className="truncate text-[15px] font-semibold tracking-tight">{titleFor(pathname)}</h1>
+          <div className="min-w-0">
+            <h1 className="truncate text-[15px] font-semibold leading-tight tracking-tight">{titleFor(pathname)}</h1>
+            {descriptionFor(pathname) && <p className="hidden truncate text-xs text-muted-foreground sm:block">{descriptionFor(pathname)}</p>}
+          </div>
           <div className="ml-auto flex items-center gap-1.5">
             {hasPeriodFilter(pathname) && (
               <React.Suspense>
@@ -106,7 +109,7 @@ function Shell({ user, notifications, children }: ShellProps) {
             )}
             <button
               onClick={() => setPaletteOpen(true)}
-              className="hidden h-8 items-center gap-2 rounded-lg border border-input bg-card px-2.5 text-[13px] text-muted-foreground shadow-sm hover:bg-accent focus-ring lg:flex"
+              className="hidden h-8 items-center gap-2 rounded-lg border border-input bg-card/60 px-2.5 text-[13px] text-muted-foreground shadow-sm backdrop-blur hover:bg-accent focus-ring lg:flex"
             >
               <Search className="h-3.5 w-3.5" /> Search
               <kbd className="rounded border bg-muted px-1 text-[10px]">⌘K</kbd>
@@ -115,9 +118,9 @@ function Shell({ user, notifications, children }: ShellProps) {
               <Search />
             </Button>
             <Notifications items={notifications} />
-            <Button size="sm" onClick={() => quick.open()} className="gap-1.5">
+            <Button size="sm" variant="brand" onClick={() => quick.open()} className="gap-1.5">
               <Plus /> <span className="hidden sm:inline">Add transaction</span>
-              <kbd className="ml-0.5 hidden rounded bg-primary-foreground/15 px-1 text-[10px] sm:inline">N</kbd>
+              <kbd className="ml-0.5 hidden rounded bg-white/20 px-1 text-[10px] sm:inline">N</kbd>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger className="ml-1 rounded-full focus-ring" aria-label="Profile menu">
@@ -198,7 +201,7 @@ function Notifications({ items }: { items: Notification[] }) {
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon-sm" aria-label={`Notifications${unseen ? ` (${unseen} new)` : ""}`} className="relative">
           <Bell />
-          {unseen > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-negative ring-2 ring-background" />}
+          {unseen > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-vermillion ring-2 ring-background" />}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[360px] p-0">

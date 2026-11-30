@@ -30,8 +30,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       {children}
       <AlertDialog.Root open={!!state} onOpenChange={(o) => !o && close(false)}>
         <AlertDialog.Portal>
-          <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-          <AlertDialog.Content className="fixed left-1/2 top-[22vh] z-[60] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 rounded-2xl border bg-card p-6 shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]">
+          <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-ink/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <AlertDialog.Content className="fixed left-1/2 top-[22vh] z-[60] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 rounded-2xl glass-strong p-6 shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]">
             <AlertDialog.Title className="text-base font-semibold">{state?.title}</AlertDialog.Title>
             <AlertDialog.Description asChild>
               <div className="mt-2 text-sm text-muted-foreground">{state?.description}</div>

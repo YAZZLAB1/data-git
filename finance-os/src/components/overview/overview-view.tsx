@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowRight, CalendarClock, Landmark, Plus, Sparkles, TrendingDown, TrendingUp, Upload, Wallet, PiggyBank, AlertTriangle, Scale } from "lucide-react";
+import { ArrowRight, ArrowLeftRight, CalendarClock, Check, CreditCard, Landmark, Minus, Plus, Sparkles, TrendingDown, TrendingUp, Upload, Wallet, PiggyBank, AlertTriangle, Scale, X } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, Tooltip } from "recharts";
 import type { OverviewData } from "@/server/queries/overview";
 import type { TransactionView } from "@/server/services/transactions";
@@ -26,7 +26,7 @@ import { missingRateMessage } from "@/lib/copy";
 import { toCents } from "@/lib/finance/money";
 import { cn } from "@/lib/utils";
 
-export function OverviewView({ d }: { d: OverviewData }) {
+export function OverviewView({ d, firstName }: { d: OverviewData; firstName: string }) {
   const f = useFmt();
   const quick = useQuickAdd();
   const [drill, setDrill] = React.useState<{ slice: Slice; rows: TransactionView[] | null } | null>(null);
@@ -50,6 +50,8 @@ export function OverviewView({ d }: { d: OverviewData }) {
 
   return (
     <div className="space-y-6">
+      <Greeting firstName={firstName} periodLabel={d.period.label} />
+      <SetupChecklist setup={d.setup} />
       {d.missing.length > 0 && (
         <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -249,7 +251,7 @@ function HealthCard({ d }: { d: OverviewData }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <Row label="Savings rate" sub={d.period.label} value={<span className={cn("num", (h.savingsRate ?? 0) < 0 && "text-negative")}>{f.pct(h.savingsRate)}</span>} />
-        <Row label="Total debt" sub="Credit cards, loans & mortgages" value={<Money cents={h.totalDebt} />} />
+        <Link href="/debt" className="-mx-2 block rounded-lg px-2 py-1 transition-colors hover:bg-accent/60"><Row label="Total debt" sub="Cards, loans & mortgages · open plan" value={<Money cents={h.totalDebt} className={h.totalDebt > 0 ? "text-vermillion" : undefined} />} /></Link>
         <div>
           <Row
             label="Monthly spending trend"
@@ -402,5 +404,101 @@ function Welcome() {
         </Button>
       </div>
     </div>
+  );
+}
+
+function Greeting({ firstName, periodLabel }: { firstName: string; periodLabel: string }) {
+  const quick = useQuickAdd();
+  const [hello, setHello] = React.useState("Hello");
+  React.useEffect(() => {
+    const h = new Date().getHours();
+    setHello(h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
+  }, []);
+  const actions = [
+    { label: "Expense", icon: Minus, onClick: () => quick.open({ defaults: { type: "expense" } }), tone: "text-vermillion" },
+    { label: "Income", icon: Plus, onClick: () => quick.open({ defaults: { type: "income" } }), tone: "text-azure" },
+    { label: "Transfer", icon: ArrowLeftRight, onClick: () => quick.open({ defaults: { type: "transfer" } }), tone: "text-foreground" },
+  ];
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="text-sm text-muted-foreground">{hello}{firstName ? `, ${firstName}` : ""} 👋</p>
+        <h2 className="mt-0.5 text-2xl font-semibold tracking-tight">
+          Here&apos;s your money · <span className="text-gradient">{periodLabel.toLowerCase()}</span>
+        </h2>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {actions.map((a) => (
+          <Button key={a.label} variant="outline" size="sm" onClick={a.onClick}>
+            <a.icon className={a.tone} /> {a.label}
+          </Button>
+        ))}
+        <Button asChild variant="outline" size="sm">
+          <Link href="/debt">
+            <CreditCard className="text-vermillion" /> Pay a debt
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/transactions/import">
+            <Upload /> Import
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function SetupChecklist({ setup }: { setup: OverviewData["setup"] }) {
+  const quick = useQuickAdd();
+  const [hidden, setHidden] = React.useState(true);
+  React.useEffect(() => {
+    try {
+      setHidden(localStorage.getItem("fos.setupDismissed") === "1");
+    } catch {
+      setHidden(false);
+    }
+  }, []);
+  const steps: { done: boolean; label: string; action: React.ReactNode }[] = [
+    { done: setup.accounts, label: "Add your accounts", action: <Link href="/accounts?new=1">Add account</Link> },
+    { done: setup.transactions, label: "Record a transaction", action: <button type="button" onClick={() => quick.open()}>Add one</button> },
+    { done: setup.budget, label: "Set this month's budget", action: <Link href="/budgets">Create budget</Link> },
+    { done: setup.recurring, label: "Track a recurring bill", action: <Link href="/recurring">Add bill</Link> },
+    { done: setup.goals, label: "Create a savings goal", action: <Link href="/goals">New goal</Link> },
+    ...(setup.debts === null ? [] : [{ done: setup.debts, label: "Complete your debt details", action: <Link href="/debt">Open Debt</Link> }]),
+  ];
+  const done = steps.filter((s) => s.done).length;
+  if (hidden || done === steps.length) return null;
+  return (
+    <Card className="p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold">Finish setting up · {done} of {steps.length}</p>
+          <p className="text-xs text-muted-foreground">Each step makes your dashboard, budgets and insights more accurate.</p>
+        </div>
+        <button
+          type="button"
+          aria-label="Hide setup checklist"
+          className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          onClick={() => {
+            setHidden(true);
+            try {
+              localStorage.setItem("fos.setupDismissed", "1");
+            } catch {}
+          }}
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <Progress className="mt-3" value={(done / steps.length) * 100} state="brand" />
+      <ul className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {steps.map((s) => (
+          <li key={s.label} className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm", s.done ? "text-muted-foreground" : "bg-foreground/[0.04]")}>
+            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", s.done ? "bg-brand text-white" : "border border-foreground/20")}>{s.done && <Check className="h-3 w-3" />}</span>
+            <span className={cn("flex-1", s.done && "line-through")}>{s.label}</span>
+            {!s.done && <span className="text-xs font-medium text-brand hover:underline">{s.action}</span>}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
