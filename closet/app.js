@@ -99,7 +99,7 @@ function drawWork() {
   if (problem) w.push(h('div', { class: 'note err', role: 'alert' }, h('span', {}, problem), h('button', { class: 'pill', onclick: () => { problem = ''; drawCloset(); } }, 'Dismiss')));
   if (queue) w.push(h('div', { class: 'note', role: 'status' }, queue));
   else if (todo.length && sample) w.push(h('div', { class: 'note' }, `${todo.length} ${todo.length === 1 ? 'piece needs' : 'pieces need'} details.`, h('button', { class: 'pill', onclick: () => tagAll(todo.map(i => i.id)) }, 'Let Claude fill them in')));
-  if (!queue && raw) w.push(h('div', { class: 'note' }, h('span', {}, `${raw} ${raw === 1 ? 'piece still uses' : 'pieces still use'} your original photo. Open one to add a clean flat-lay version.`)));
+  if (!queue && raw) w.push(h('div', { class: 'note' }, h('span', {}, `${raw} ${raw === 1 ? 'piece still uses' : 'pieces still use'} your original photo. Open one to add a clean version, or to mark its photo as already clean.`)));
   $('work').replaceChildren(...w);
 }
 
@@ -199,7 +199,8 @@ function openItem(id, orig = false) {
       h('h3', { style: 'margin:28px 0 6px' }, i.clean ? 'Clean photo' : 'Make a clean photo'),
       h('p', { class: 'small mute', style: 'margin-bottom:10px' }, 'Copy the prompt, paste it with your photo into ChatGPT or another image maker, then add the picture it gives you here.'),
       h('div', { class: 'row' }, h('button', { class: 'pill', onclick: e => { const b = e.target; navigator.clipboard.writeText(CLEAN_PROMPT).then(() => b.textContent = 'Copied', () => show(h('div', { style: 'padding:30px' }, h('h2', {}, 'Copy this prompt'), h('textarea', { rows: 9, readOnly: true, value: CLEAN_PROMPT, style: 'margin-top:20px' })))); } }, 'Copy prompt'),
-        h('label', { class: 'file', style: 'min-height:36px;padding:6px 14px;font-size:14px;border-radius:99px' }, i.clean ? 'Replace clean photo' : 'Add clean photo', pickClean)),
+        h('label', { class: 'file', style: 'min-height:36px;padding:6px 14px;font-size:14px;border-radius:99px' }, i.clean ? 'Replace clean photo' : 'Add clean photo', pickClean),
+        !i.clean && h('button', { class: 'pill', onclick: async e => { e.target.disabled = true; try { await setClean(id, await blobOf(i.photo)); } catch { say('That photo could not be read. Try again.'); } e.target.disabled = false; } }, 'This photo is already clean')),
       h('button', { class: 'plain err', style: 'margin-top:22px;padding-left:0', onclick: e => { if (!sure) { sure = true; e.target.textContent = 'Press again to delete this piece for good'; } else removeItem(id); } }, 'Delete piece'))));
 }
 async function setClean(id, file) {
