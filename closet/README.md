@@ -4,6 +4,7 @@ A private wardrobe app, published as a Claude artifact. No build step: `index.ht
 
 - **Home**: item count, saved outfits, favorites, most worn, today's pick, suggestions.
 - **Closet**: filter by category, colour, season and favorites; search and sort. Each piece keeps the original photo, an optional clean version, and a cut-out of it.
+- **In the wash**: mark a piece as not clean. It stays in the closet, greyed out, and is left out of outfits and today's pick until it is clean. Trips and Gaps still count it.
 - **Outfits**: tap or drag pieces onto a board, or let Claude build four looks around held pieces.
 - **Trips**: dates, weather and plans become a tick list plus day-by-day outfits.
 - **Gaps**: what is missing, and what there is plenty of.

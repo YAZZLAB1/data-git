@@ -35,9 +35,11 @@
         <label><span class="sr">Season</span><select id="fSeason"><option value="">All seasons</option><option>Spring</option><option>Summer</option><option>Fall</option><option>Winter</option></select></label>
         <label><span class="sr">Sort by</span><select id="fSort"><option value="rack">Rack order</option><option value="new">Newest first</option><option value="most">Most worn</option><option value="least">Least worn</option></select></label>
         <button class="chip" id="fFav" aria-pressed="false"></button>
+        <button class="chip" id="fWash" aria-pressed="false" hidden></button>
       </div>
       <div class="swatches" id="fColor" role="group" aria-label="Colour"></div>
     </div>
+    <button class="btn" id="washDone" hidden>These are all clean now</button>
     <div class="grid" id="grid"></div>
     <div id="none" class="none" hidden></div>
   </section>
